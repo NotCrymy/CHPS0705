@@ -38,12 +38,13 @@ public class CollecteController {
         return cree(collecteService.creerAffichage(id, requete));
     }
 
-    /** POST /api/sessions/{id}/apparitions. */
+    /** POST /api/sessions/{id}/apparitions ({@code 204} si la récolte de ce bug est coupée). */
     @PostMapping("/apparitions")
     public ResponseEntity<Map<String, Long>> creerApparition(
             @PathVariable("id") Integer id,
             @Valid @RequestBody ApparitionRequest requete) {
-        return cree(collecteService.creerApparition(id, requete));
+        Long cree = collecteService.creerApparition(id, requete);
+        return cree == null ? ResponseEntity.noContent().build() : cree(cree);
     }
 
     /** POST /api/sessions/{id}/interactions. */

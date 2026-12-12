@@ -1,6 +1,7 @@
 package fr.kapture.api.dto;
 
 import java.time.Instant;
+import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -27,7 +28,10 @@ public record SessionEtat(
         /** Nombre d'overlays connectés. */
         @JsonProperty("overlays") int overlays,
 
-        @JsonProperty("variante") VarianteCourante variante
+        @JsonProperty("variante") VarianteCourante variante,
+
+        /** Bugs dont la récolte est coupée en ce moment. */
+        @JsonProperty("coupures") List<Coupure> coupures
 
 ) {
 }

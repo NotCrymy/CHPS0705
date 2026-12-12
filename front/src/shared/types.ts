@@ -44,6 +44,14 @@ export interface SessionEtat {
   connecte: boolean;
   overlays: number;
   variante: VarianteCourante | null;
+  /** Bugs dont la récolte est coupée en ce moment. */
+  coupures: Coupure[];
+}
+
+/** Récolte d'un bug coupée, jusqu'à `jusqua` (null : jusqu'à rétablissement). */
+export interface Coupure {
+  titre: string;
+  jusqua: string | null;
 }
 
 export interface Commande {

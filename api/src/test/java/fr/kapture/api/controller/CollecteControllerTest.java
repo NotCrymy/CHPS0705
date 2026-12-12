@@ -71,6 +71,17 @@ class CollecteControllerTest {
     }
 
     @Test
+    void apparitionDUnBugCoupeRenvoie204() throws Exception {
+        when(collecteService.creerApparition(eq(42), any(ApparitionRequest.class))).thenReturn(null);
+
+        mockMvc.perform(post("/api/sessions/42/apparitions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titre\": \"BUG3\", \"origine\": \"JEU\","
+                                + " \"timestamp\": \"2026-11-17T14:32:05.120Z\"}"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
     void apparitionAvecAffichageEtrangerRenvoie400() throws Exception {
         when(collecteService.creerApparition(eq(42), any(ApparitionRequest.class)))
                 .thenThrow(new RequeteInvalideException("Affichage inconnu."));

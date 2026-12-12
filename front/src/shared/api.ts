@@ -1,6 +1,6 @@
 import type {
   Bug, Commande, ConfigBouton, EntreeChronologie, OrigineAffichage, OrigineApparition, Page,
-  SessionEtat, StatVariante, TypeInteraction, Variante,
+  Coupure, SessionEtat, StatVariante, TypeInteraction, Variante,
 } from "./types";
 
 /* Couche HTTP unique. Le navigateur parle à la même origine (Nginx ou proxy Vite) : pas de CORS. */
@@ -51,6 +51,13 @@ export const api = {
     request<SessionEtat>(`/api/sessions/${sessionId}/variante`, { method: "PUT", body: JSON.stringify(choix) }),
   declencherBug: (sessionId: number, titre: string) =>
     post<Commande>(`/api/sessions/${sessionId}/commandes`, { type: "DECLENCHER_BUG", parametres: { titre } }),
+  couperBug: (sessionId: number, titre: string, dureeSecondes: number | null) =>
+    request<SessionEtat>(`/api/sessions/${sessionId}/coupures/${encodeURIComponent(titre)}`, {
+      method: "PUT", body: JSON.stringify({ duree_secondes: dureeSecondes }),
+    }),
+  retablirBug: (sessionId: number, titre: string) =>
+    request<SessionEtat>(`/api/sessions/${sessionId}/coupures/${encodeURIComponent(titre)}`, { method: "DELETE" }),
+  coupures: (sessionId: number) => request<Coupure[]>(`/api/sessions/${sessionId}/coupures`),
   chronologie: (sessionId: number) => request<EntreeChronologie[]>(`/api/sessions/${sessionId}/chronologie`),
   suiviVariantes: (sessionId?: number) =>
     request<StatVariante[]>(`/api/suivi/variantes${sessionId ? `?session_id=${sessionId}` : ""}`),

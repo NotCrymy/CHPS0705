@@ -31,6 +31,7 @@ class CommandeServiceTest {
     private CommandeRepository commandes;
     private FluxService flux;
     private CommandeService service;
+    private CoupureService coupures;
     private Session session;
 
     @BeforeEach
@@ -38,7 +39,8 @@ class CommandeServiceTest {
         ReferencesSession references = mock(ReferencesSession.class);
         commandes = mock(CommandeRepository.class);
         flux = mock(FluxService.class);
-        service = new CommandeService(references, commandes, flux);
+        coupures = new CoupureService(flux);
+        service = new CommandeService(references, commandes, flux, coupures);
         session = new Session();
         session.setId(42);
         when(references.session(42)).thenReturn(session);
@@ -74,6 +76,16 @@ class CommandeServiceTest {
         assertThatThrownBy(() -> service.creerCommande(42, requete("DECLENCHER_BUG", "{\"titre\": \"BUG3\"}")))
                 .isInstanceOf(ConflitException.class)
                 .hasMessage("Aucun overlay connecté pour cette session.");
+        verify(commandes, never()).save(any());
+    }
+
+    @Test
+    void bugCoupe409() {
+        when(flux.nombreOverlays(42)).thenReturn(1);
+        coupures.couper(42, "BUG3", null);
+        assertThatThrownBy(() -> service.creerCommande(42, requete("DECLENCHER_BUG", "{\"titre\": \"BUG3\"}")))
+                .isInstanceOf(ConflitException.class)
+                .hasMessageContaining("coupée");
         verify(commandes, never()).save(any());
     }
 

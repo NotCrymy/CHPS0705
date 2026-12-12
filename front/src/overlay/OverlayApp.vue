@@ -5,7 +5,7 @@ import ReportPanel from "./ReportPanel.vue";
 import { api, ApiError } from "@/shared/api";
 import { CONFIG_NEUTRE } from "@/shared/constants";
 import { useFlux } from "@/shared/sse";
-import type { Commande, ConfigBouton, OrigineAffichage, VarianteCourante } from "@/shared/types";
+import type { Commande, ConfigBouton, Coupure, OrigineAffichage, VarianteCourante } from "@/shared/types";
 import { attendre, dansUnJeu, ecouter, envoyer, etatDuJeu, objet } from "./bridge";
 
 /*
@@ -55,9 +55,16 @@ async function confirmer(id: number | null, c: ConfigBouton, origine: OrigineAff
   }
 }
 
+/* ── Bugs dont la récolte est coupée : on n'envoie plus leurs apparitions ── */
+const coupures = ref<Coupure[]>([]);
+function estCoupe(titre: string) {
+  const t = Date.now();
+  return coupures.value.some((c) => c.titre === titre && (c.jusqua === null || Date.parse(c.jusqua) > t));
+}
+
 /* ── Flux de l'API ── */
 const flux = configure
-  ? useFlux(`/api/sessions/${session}/flux`, { variante: appliquer, commande: executerCommande })
+  ? useFlux(`/api/sessions/${session}/flux`, { variante: appliquer, commande: executerCommande, coupures: (l: Coupure[]) => (coupures.value = l) })
   : null;
 
 async function executerCommande(c: Commande) {
@@ -97,7 +104,7 @@ async function enregistrerApparition(titre: string, origine: "JEU" | "COMMANDE",
 
 /* ── Messages spontanés du jeu ── */
 const stopEcoute = ecouter((m) => {
-  if (m.type === "bug" && typeof m.titre === "string" && configure) {
+  if (m.type === "bug" && typeof m.titre === "string" && configure && !estCoupe(m.titre)) {
     enregistrerApparition(m.titre, "JEU", null, objet(m.payload));
   }
 });
