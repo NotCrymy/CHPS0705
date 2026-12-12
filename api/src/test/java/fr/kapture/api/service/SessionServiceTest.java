@@ -46,7 +46,7 @@ class SessionServiceTest {
         references = mock(ReferencesSession.class);
         flux = mock(FluxService.class);
         service = new SessionService(mock(SessionRepository.class), variantes, affichages, references,
-                mock(CollecteService.class), flux, jsonMapper);
+                mock(CollecteService.class), new CoupureService(flux), flux, jsonMapper);
 
         Appariement utilisateur = new Appariement();
         utilisateur.setPseudonyme("Storm_X9");

@@ -6,6 +6,7 @@ import { useFlux } from "@/shared/sse";
 import type { ConfigBouton, EntreeChronologie, SessionEtat, Variante } from "@/shared/types";
 import StudioVariante from "@/console/components/StudioVariante.vue";
 import FluxDirect from "@/console/components/FluxDirect.vue";
+import CoupuresBugs from "@/console/components/CoupuresBugs.vue";
 
 /*
  * Panneau opérateur affiché à côté du jeu de démo : c'est la console Kapture réduite à une session.
@@ -79,6 +80,12 @@ async function declencher(titre: string) {
   }
 }
 
+const coupes = computed(() => new Set((etat.value?.coupures ?? []).map((c) => c.titre)));
+function majCoupures(e: SessionEtat) {
+  etat.value = e;
+  annoncer("ok", "Récolte des bugs mise à jour.");
+}
+
 /** Dernier statut connu de commande par bug (le flux renvoie la commande à chaque changement). */
 const statuts = computed(() => {
   const m = new Map<string, string>();
@@ -141,7 +148,7 @@ const intention = computed(() => {
       <div class="declencheurs">
         <button
           v-for="t in TITRES" :key="t.value" type="button" class="declencheur" :class="`n-${t.nature.replace('é', 'e')}`"
-          :disabled="!etat?.connecte || enCours !== null" :title="t.label" @click="declencher(t.value)"
+          :disabled="!etat?.connecte || enCours !== null || coupes.has(t.value)" :title="t.label" @click="declencher(t.value)"
         >
           <b>{{ t.value }}</b>
           <span>{{ t.label }}</span>
@@ -152,6 +159,14 @@ const intention = computed(() => {
           </Transition>
         </button>
       </div>
+    </section>
+
+    <section v-if="etat" class="bloc" aria-labelledby="a-coupures">
+      <div class="bloc-tete">
+        <h2 id="a-coupures">Couper un bug</h2>
+        <span class="muted petit">ne plus récolter ses apparitions</span>
+      </div>
+      <CoupuresBugs :session="session" :coupures="etat.coupures ?? []" compact @maj="majCoupures" @erreur="(m) => annoncer('err', m)" />
     </section>
 
     <section class="bloc" aria-labelledby="a-flux">

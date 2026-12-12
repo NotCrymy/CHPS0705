@@ -51,7 +51,7 @@ class SessionControllerTest {
         JsonMapper mapper = JsonMapper.builder().build();
         return new SessionEtat(42, "Storm_X9", "arena_fps", Instant.parse("2026-10-19T14:10:00Z"),
                 true, 1, new VarianteCourante(3, "INCITATION_FORTE", "OPERATEUR",
-                        mapper.readTree(CONFIG_VALIDE)));
+                        mapper.readTree(CONFIG_VALIDE)), java.util.List.of());
     }
 
     @Test

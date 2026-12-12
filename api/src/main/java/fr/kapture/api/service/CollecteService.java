@@ -41,17 +41,20 @@ public class CollecteService {
     private final InteractionRepository interactions;
     private final VarianteRepository variantes;
     private final FluxService flux;
+    private final CoupureService coupures;
     private final JsonMapper jsonMapper;
 
     public CollecteService(ReferencesSession references, AffichageRepository affichages,
             ApparitionRepository apparitions, InteractionRepository interactions,
-            VarianteRepository variantes, FluxService flux, JsonMapper jsonMapper) {
+            VarianteRepository variantes, FluxService flux, CoupureService coupures,
+            JsonMapper jsonMapper) {
         this.references = references;
         this.affichages = affichages;
         this.apparitions = apparitions;
         this.interactions = interactions;
         this.variantes = variantes;
         this.flux = flux;
+        this.coupures = coupures;
         this.jsonMapper = jsonMapper;
     }
 
@@ -85,9 +88,16 @@ public class CollecteService {
         return affichage.getId();
     }
 
-    /** POST /api/sessions/{id}/apparitions — un bug est apparu dans le jeu. */
+    /**
+     * POST /api/sessions/{id}/apparitions — un bug est apparu dans le jeu.
+     * Renvoie {@code null} sans rien enregistrer si la récolte de ce bug est
+     * coupée pour la session.
+     */
     public Long creerApparition(Integer idSession, ApparitionRequest requete) {
         Session session = references.session(idSession);
+        if (coupures.estCoupe(idSession, requete.titre())) {
+            return null;
+        }
         if (!OrigineApparition.estValide(requete.origine())) {
             throw new RequeteInvalideException("Origine d'apparition inconnue (JEU ou COMMANDE).");
         }

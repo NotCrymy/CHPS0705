@@ -25,7 +25,7 @@ import tools.jackson.databind.JsonNode;
  * overlays de la session) et résultat rendu par l'overlay.
  *
  * <p>Ordre des contrôles à la création : session (404), type et paramètres
- * (400), overlay connecté (409).</p>
+ * (400), récolte du bug coupée (409), overlay connecté (409).</p>
  */
 @Service
 @Transactional
@@ -34,11 +34,14 @@ public class CommandeService {
     private final ReferencesSession references;
     private final CommandeRepository commandes;
     private final FluxService flux;
+    private final CoupureService coupures;
 
-    public CommandeService(ReferencesSession references, CommandeRepository commandes, FluxService flux) {
+    public CommandeService(ReferencesSession references, CommandeRepository commandes, FluxService flux,
+            CoupureService coupures) {
         this.references = references;
         this.commandes = commandes;
         this.flux = flux;
+        this.coupures = coupures;
     }
 
     /** POST /api/sessions/{id}/commandes — crée la commande {@code ENVOYEE} et la pousse aux overlays. */
@@ -54,6 +57,9 @@ public class CommandeService {
         }
         if (titre.asString().length() > 100) {
             throw new RequeteInvalideException("Le titre ne doit pas dépasser 100 caractères.");
+        }
+        if (coupures.estCoupe(idSession, titre.asString())) {
+            throw new ConflitException("La récolte de ce bug est coupée : rétablissez-la avant de le déclencher.");
         }
         if (flux.nombreOverlays(idSession) == 0) {
             throw new ConflitException("Aucun overlay connecté pour cette session.");

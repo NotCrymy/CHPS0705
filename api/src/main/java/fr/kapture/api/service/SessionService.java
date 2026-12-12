@@ -12,6 +12,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import fr.kapture.api.config.InitialisationCatalogue;
 import fr.kapture.api.dto.AssignationVarianteRequest;
+import fr.kapture.api.dto.Coupure;
 import fr.kapture.api.dto.EntreeChronologie;
 import fr.kapture.api.dto.OrigineAffichage;
 import fr.kapture.api.dto.SessionEtat;
@@ -46,6 +47,7 @@ public class SessionService {
     private final AffichageRepository affichages;
     private final ReferencesSession references;
     private final CollecteService collecte;
+    private final CoupureService coupures;
     private final FluxService flux;
     private final JsonMapper jsonMapper;
 
@@ -54,12 +56,13 @@ public class SessionService {
 
     public SessionService(SessionRepository sessions, VarianteRepository variantes,
             AffichageRepository affichages, ReferencesSession references, CollecteService collecte,
-            FluxService flux, JsonMapper jsonMapper) {
+            CoupureService coupures, FluxService flux, JsonMapper jsonMapper) {
         this.sessions = sessions;
         this.variantes = variantes;
         this.affichages = affichages;
         this.references = references;
         this.collecte = collecte;
+        this.coupures = coupures;
         this.flux = flux;
         this.jsonMapper = jsonMapper;
     }
@@ -103,6 +106,26 @@ public class SessionService {
         return etat(session);
     }
 
+    /** PUT /api/sessions/{id}/coupures/{titre} — coupe la récolte d'un bug et prévient les overlays. */
+    public SessionEtat couperBug(Integer idSession, String titre, Integer dureeSecondes) {
+        Session session = references.session(idSession);
+        coupures.couper(idSession, titre, dureeSecondes);
+        return etat(session);
+    }
+
+    /** DELETE /api/sessions/{id}/coupures/{titre} — rétablit la récolte d'un bug. */
+    public SessionEtat retablirBug(Integer idSession, String titre) {
+        Session session = references.session(idSession);
+        coupures.retablir(idSession, titre);
+        return etat(session);
+    }
+
+    /** État en direct d'une session (404 si elle n'existe pas). */
+    @Transactional(readOnly = true)
+    public SessionEtat etat(Integer idSession) {
+        return etat(references.session(idSession));
+    }
+
     /**
      * GET /api/sessions/{id}/flux — ouvre le flux SSE d'un overlay : envoie la
      * variante courante, publie {@code CONNEXION} à la console. À la
@@ -113,6 +136,7 @@ public class SessionService {
         Session session = references.session(idSession);
         VarianteCourante courante = varianteCourante(session.getId());
         SseEmitter emetteur = flux.abonnerOverlay(idSession, courante, () -> surDeconnexion(idSession));
+        coupures.publier(idSession);
         flux.publierChronologie(EntreeChronologie.connexion(idSession, flux.nombreOverlays(idSession), maintenant()));
         return emetteur;
     }
@@ -134,7 +158,7 @@ public class SessionService {
         int nombre = flux.nombreOverlays(session.getId());
         return new SessionEtat(session.getId(), session.getUtilisateur().getPseudonyme(),
                 session.getApplication(), session.getDebut(), nombre > 0, nombre,
-                varianteCourante(session.getId()));
+                varianteCourante(session.getId()), coupures.actives(session.getId()));
     }
 
     /** Assignation en mémoire, sinon dernier affichage, sinon NEUTRE / DEFAUT. */

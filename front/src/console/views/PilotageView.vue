@@ -3,9 +3,10 @@ import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { api } from "@/shared/api";
 import { INTENTIONS, TITRES } from "@/shared/constants";
-import type { ConfigBouton } from "@/shared/types";
+import type { ConfigBouton, SessionEtat } from "@/shared/types";
 import StudioVariante from "../components/StudioVariante.vue";
 import FluxDirect from "../components/FluxDirect.vue";
+import CoupuresBugs from "../components/CoupuresBugs.vue";
 import { chargerSessions, entrees, erreurs, sessions, variantes } from "../live";
 
 const route = useRoute();
@@ -66,6 +67,14 @@ async function declencher(titre: string) {
   } finally {
     enCours.value = null;
   }
+}
+
+/* ── Coupures ── */
+const coupes = computed(() => new Set((selection.value?.coupures ?? []).map((c) => c.titre)));
+function majEtat(etat: SessionEtat) {
+  const i = sessions.value.findIndex((x) => x.id === etat.id);
+  if (i >= 0) sessions.value[i] = etat;
+  toast("ok", "Récolte des bugs mise à jour.");
 }
 
 /** Dernier statut connu de commande par titre (le flux renvoie la commande à chaque changement). */
@@ -143,17 +152,27 @@ const statuts = computed(() => {
         <div class="card-body declencheurs">
           <button
             v-for="t in TITRES" :key="t.value" type="button" class="declencheur" :class="`n-${t.nature.replace('é', 'e')}`"
-            :disabled="!selection.connecte || enCours !== null" @click="declencher(t.value)"
+            :disabled="!selection.connecte || enCours !== null || coupes.has(t.value)" @click="declencher(t.value)"
           >
             <b>{{ t.value }}</b>
             <span>{{ t.label }}</span>
-            <small class="nature">{{ t.nature }}</small>
+            <small class="nature">{{ coupes.has(t.value) ? "récolte coupée" : t.nature }}</small>
             <Transition name="fade" mode="out-in">
               <small v-if="statuts.get(t.value)" :key="statuts.get(t.value)" class="statut" :class="statuts.get(t.value)">
                 {{ { ENVOYEE: "envoyée…", EXECUTEE: "exécutée ✓", ECHEC: "échec ✕" }[statuts.get(t.value)!] }}
               </small>
             </Transition>
           </button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="t-coupures">
+        <div class="card-head">
+          <h2 id="t-coupures">Couper un bug</h2>
+          <span class="muted">Ne plus récolter un bug trop fréquent</span>
+        </div>
+        <div class="card-body">
+          <CoupuresBugs :session="selection.id" :coupures="selection.coupures ?? []" @maj="majEtat" @erreur="(m) => toast('err', m)" />
         </div>
       </section>
     </div>
