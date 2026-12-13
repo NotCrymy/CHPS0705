@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kapture — overlay</title>
+  <link rel="icon" href="/kapture/icone.svg">
+  <!-- Pas de build : « vue » et « @/ » sont résolus par le navigateur (import map). -->
+  <script type="importmap">
+    { "imports": { "vue": "/kapture/vendor/vue.esm-browser.prod.js", "@/": "/kapture/" } }
+  </script>
+  <!-- Fond strictement transparent : l'iframe laisse voir le jeu. Pas de color-scheme (sinon fond opaque). -->
+  <style>html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }</style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/kapture/overlay/main.js"></script>
+</body>
+</html>
